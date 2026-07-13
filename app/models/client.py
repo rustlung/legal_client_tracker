@@ -20,7 +20,11 @@ class Client(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     phone: Mapped[str] = mapped_column(String(50), nullable=False)
     status: Mapped[ClientStatus] = mapped_column(
-        Enum(ClientStatus, name="client_status", values_callable=lambda enum_cls: [item.value for item in enum_cls]),
+        Enum(
+            ClientStatus, 
+            name="client_status", 
+            values_callable=lambda enum_cls: [item.value for item in enum_cls]
+        ),
         nullable=False,
         default=ClientStatus.NEW,
         server_default=ClientStatus.NEW.value,

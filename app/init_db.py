@@ -16,12 +16,12 @@ def init_db() -> None:
 
 
 def create_initial_notification_settings(db: Session) -> None:
-    exists = db.scalar(select(NotificationSettings.id).limit(1))
-    if exists is not None:
+    if db.get(NotificationSettings, 1) is not None:
         return
 
     db.add(
         NotificationSettings(
+            id=1,
             telegram_enabled=False,
             email_enabled=False,
             telegram_chat_id=settings.TELEGRAM_CHAT_ID or None,
@@ -50,3 +50,4 @@ def create_demo_clients(db: Session) -> None:
             ),
         ]
     )
+
