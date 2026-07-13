@@ -94,11 +94,18 @@ def test_empty_name_returns_422(api):
     response = api("POST", "/api/clients", json={"name": " ", "phone": "+100"})
 
     assert response.status_code == 422
+    message = response.json()["detail"][0]["msg"]
+    assert message == "Имя клиента обязательно для заполнения"
+    assert "Value error" not in message
 
 
 def test_empty_phone_returns_422(api):
     response = api("POST", "/api/clients", json={"name": "Ivan", "phone": " "})
 
     assert response.status_code == 422
+    message = response.json()["detail"][0]["msg"]
+    assert message == "Телефон обязателен для заполнения"
+    assert "Value error" not in message
+
 
 
