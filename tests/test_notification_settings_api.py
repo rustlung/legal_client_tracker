@@ -98,6 +98,7 @@ def test_telegram_enabled_without_chat_id_returns_422(api):
     )
 
     assert response.status_code == 422
+    assert response.json()["detail"][0]["msg"] == "Укажите Telegram Chat ID, если Telegram-уведомления включены"
 
 
 def test_email_enabled_without_email_returns_422(api):
@@ -113,6 +114,7 @@ def test_email_enabled_without_email_returns_422(api):
     )
 
     assert response.status_code == 422
+    assert response.json()["detail"][0]["msg"] == "Укажите email получателя, если email-уведомления включены"
 
 
 def test_invalid_email_returns_422(api):
@@ -141,3 +143,99 @@ def test_get_creates_id_1_if_missing(api, db_session: Session):
     assert response.status_code == 200
     assert response.json()["id"] == 1
     assert db_session.get(NotificationSettings, 1) is not None
+
+
+def test_test_notification_returns_400_when_all_channels_disabled(api):
+    api(
+        "PUT",
+        "/api/settings/notifications",
+        json={
+            "telegram_enabled": False,
+            "email_enabled": False,
+            "telegram_chat_id": None,
+            "email_to": None,
+        },
+    )
+
+    response = api("POST", "/api/settings/notifications/test")
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Не выбран ни один канал уведомлений"}
+
+
+def test_test_notification_returns_only_telegram_channel(api):
+    api(
+        "PUT",
+        "/api/settings/notifications",
+        json={
+            "telegram_enabled": True,
+            "email_enabled": False,
+            "telegram_chat_id": "12345",
+            "email_to": None,
+        },
+    )
+
+    response = api("POST", "/api/settings/notifications/test")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "stub"
+    assert data["channels"] == ["telegram"]
+
+
+def test_test_notification_returns_only_email_channel(api):
+    api(
+        "PUT",
+        "/api/settings/notifications",
+        json={
+            "telegram_enabled": False,
+            "email_enabled": True,
+            "telegram_chat_id": None,
+            "email_to": "admin@example.com",
+        },
+    )
+
+    response = api("POST", "/api/settings/notifications/test")
+
+    assert response.status_code == 200
+    assert response.json()["channels"] == ["email"]
+
+
+def test_test_notification_returns_both_channels(api):
+    api(
+        "PUT",
+        "/api/settings/notifications",
+        json={
+            "telegram_enabled": True,
+            "email_enabled": True,
+            "telegram_chat_id": "12345",
+            "email_to": "admin@example.com",
+        },
+    )
+
+    response = api("POST", "/api/settings/notifications/test")
+
+    assert response.status_code == 200
+    assert response.json()["channels"] == ["telegram", "email"]
+
+
+def test_test_notification_endpoint_returns_no_secrets(api):
+    api(
+        "PUT",
+        "/api/settings/notifications",
+        json={
+            "telegram_enabled": True,
+            "email_enabled": True,
+            "telegram_chat_id": "12345",
+            "email_to": "admin@example.com",
+        },
+    )
+
+    response = api("POST", "/api/settings/notifications/test")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "token" not in data
+    assert "api_key" not in data
+    assert "status" in data
+    assert data["message"] == "Тестовый режим: сервисы уведомлений еще не подключены"

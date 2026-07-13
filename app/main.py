@@ -45,6 +45,17 @@ def create_app(init_database: bool = True) -> FastAPI:
             },
         )
 
+    @application.get("/settings/notifications", response_class=HTMLResponse)
+    async def notification_settings_page(request: Request):
+        return templates.TemplateResponse(
+            request=request,
+            name="notification_settings.html",
+            context={
+                "request": request,
+                "app_name": settings.APP_NAME,
+            },
+        )
+
     @application.get("/health")
     async def health():
         return {"status": "ok"}
@@ -53,3 +64,4 @@ def create_app(init_database: bool = True) -> FastAPI:
 
 
 app = create_app()
+

@@ -13,5 +13,7 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <script src="{{ url_for('static', path='/js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
   </body>
 </html>
+

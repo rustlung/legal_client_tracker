@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 
 class NotificationSettingsRead(BaseModel):
@@ -33,7 +34,13 @@ class NotificationSettingsUpdate(BaseModel):
     @model_validator(mode="after")
     def validate_enabled_channels(self):
         if self.telegram_enabled and self.telegram_chat_id is None:
-            raise ValueError("telegram_chat_id is required when Telegram notifications are enabled")
+            raise PydanticCustomError(
+                "telegram_chat_id_required",
+                "Укажите Telegram Chat ID, если Telegram-уведомления включены",
+            )
         if self.email_enabled and self.email_to is None:
-            raise ValueError("email_to is required when email notifications are enabled")
+            raise PydanticCustomError(
+                "email_to_required",
+                "Укажите email получателя, если email-уведомления включены",
+            )
         return self

@@ -40,3 +40,22 @@ def update_notification_settings(
     db.commit()
     db.refresh(settings)
     return settings
+
+
+def get_active_notification_channels(settings: NotificationSettings) -> list[str]:
+    channels = []
+    if settings.telegram_enabled:
+        channels.append("telegram")
+    if settings.email_enabled:
+        channels.append("email")
+    return channels
+
+
+def build_test_notification_response(db: Session) -> dict[str, object]:
+    settings = get_or_create_notification_settings(db)
+    channels = get_active_notification_channels(settings)
+    return {
+        "status": "stub",
+        "message": "Тестовый режим: сервисы уведомлений еще не подключены",
+        "channels": channels,
+    }
