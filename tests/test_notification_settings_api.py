@@ -163,7 +163,14 @@ def test_test_notification_returns_400_when_all_channels_disabled(api):
     assert response.json() == {"detail": "Не выбран ни один канал уведомлений"}
 
 
-def test_test_notification_returns_only_telegram_channel(api):
+def test_test_notification_returns_only_telegram_channel(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.routers.notification_settings.send_test_notification",
+        lambda db: {
+            "telegram": {"enabled": True, "success": True, "error": None},
+            "email": {"enabled": False, "success": False, "error": None},
+        },
+    )
     api(
         "PUT",
         "/api/settings/notifications",
@@ -179,11 +186,19 @@ def test_test_notification_returns_only_telegram_channel(api):
 
     assert response.status_code == 200
     data = response.json()
-    assert data["status"] == "stub"
-    assert data["channels"] == ["telegram"]
+    assert data["message"] == "Тестовая отправка завершена"
+    assert data["channels"]["telegram"]["success"] is True
+    assert data["channels"]["email"]["enabled"] is False
 
 
-def test_test_notification_returns_only_email_channel(api):
+def test_test_notification_returns_only_email_channel(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.routers.notification_settings.send_test_notification",
+        lambda db: {
+            "telegram": {"enabled": False, "success": False, "error": None},
+            "email": {"enabled": True, "success": True, "error": None},
+        },
+    )
     api(
         "PUT",
         "/api/settings/notifications",
@@ -198,10 +213,17 @@ def test_test_notification_returns_only_email_channel(api):
     response = api("POST", "/api/settings/notifications/test")
 
     assert response.status_code == 200
-    assert response.json()["channels"] == ["email"]
+    assert response.json()["channels"]["email"]["success"] is True
 
 
-def test_test_notification_returns_both_channels(api):
+def test_test_notification_returns_both_channels(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.routers.notification_settings.send_test_notification",
+        lambda db: {
+            "telegram": {"enabled": True, "success": True, "error": None},
+            "email": {"enabled": True, "success": True, "error": None},
+        },
+    )
     api(
         "PUT",
         "/api/settings/notifications",
@@ -216,10 +238,46 @@ def test_test_notification_returns_both_channels(api):
     response = api("POST", "/api/settings/notifications/test")
 
     assert response.status_code == 200
-    assert response.json()["channels"] == ["telegram", "email"]
+    channels = response.json()["channels"]
+    assert channels["telegram"]["success"] is True
+    assert channels["email"]["success"] is True
 
 
-def test_test_notification_endpoint_returns_no_secrets(api):
+def test_test_notification_partial_failure_returns_channel_results(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.routers.notification_settings.send_test_notification",
+        lambda db: {
+            "telegram": {"enabled": True, "success": False, "error": "Не удалось отправить Telegram-уведомление"},
+            "email": {"enabled": True, "success": True, "error": None},
+        },
+    )
+    api(
+        "PUT",
+        "/api/settings/notifications",
+        json={
+            "telegram_enabled": True,
+            "email_enabled": True,
+            "telegram_chat_id": "12345",
+            "email_to": "admin@example.com",
+        },
+    )
+
+    response = api("POST", "/api/settings/notifications/test")
+
+    assert response.status_code == 200
+    channels = response.json()["channels"]
+    assert channels["telegram"]["success"] is False
+    assert channels["email"]["success"] is True
+
+
+def test_test_notification_endpoint_returns_no_secrets(api, monkeypatch):
+    monkeypatch.setattr(
+        "app.routers.notification_settings.send_test_notification",
+        lambda db: {
+            "telegram": {"enabled": True, "success": True, "error": None},
+            "email": {"enabled": True, "success": True, "error": None},
+        },
+    )
     api(
         "PUT",
         "/api/settings/notifications",
@@ -237,5 +295,4 @@ def test_test_notification_endpoint_returns_no_secrets(api):
     data = response.json()
     assert "token" not in data
     assert "api_key" not in data
-    assert "status" in data
-    assert data["message"] == "Тестовый режим: сервисы уведомлений еще не подключены"
+    assert data["message"] == "Тестовая отправка завершена"

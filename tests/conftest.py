@@ -61,3 +61,7 @@ def api(app):
         return asyncio.run(do_request())
 
     return request
+
+@pytest.fixture()
+def anyio_backend():
+    return "asyncio"

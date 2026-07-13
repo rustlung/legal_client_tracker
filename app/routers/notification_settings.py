@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas import NotificationSettingsRead, NotificationSettingsUpdate
 from app.services.notification_settings import (
-    build_test_notification_response,
+    get_active_notification_channels,
     get_or_create_notification_settings,
+    send_test_notification,
     update_notification_settings,
 )
 
@@ -29,10 +30,14 @@ def put_notification_settings(
 
 @router.post("/test", status_code=status.HTTP_200_OK)
 def post_test_notification_settings(db: Annotated[Session, Depends(get_db)]):
-    response = build_test_notification_response(db)
-    if not response["channels"]:
+    settings = get_or_create_notification_settings(db)
+    if not get_active_notification_channels(settings):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Не выбран ни один канал уведомлений",
         )
-    return response
+
+    return {
+        "message": "Тестовая отправка завершена",
+        "channels": send_test_notification(db),
+    }

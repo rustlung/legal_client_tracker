@@ -183,7 +183,7 @@ async function persistNotificationSettings({ showSuccess }) {
 async function testNotificationSettings() {
   clearFormError();
   clearFieldErrors();
-  setButtonLoading(settingsElements.testButton, true, "Проверка...");
+  setButtonLoading(settingsElements.testButton, true, "Отправка...");
 
   try {
     const saved = await persistNotificationSettings({ showSuccess: false });
@@ -191,8 +191,13 @@ async function testNotificationSettings() {
       return;
     }
 
-    await settingsRequestJson("/api/settings/notifications/test", { method: "POST" });
-    showToast("Тестовый режим: настройки корректны. Реальная отправка будет подключена на следующем этапе.");
+    const result = await settingsRequestJson("/api/settings/notifications/test", { method: "POST" });
+    const message = formatTestNotificationResult(result.channels);
+    if (isAnyNotificationSent(result.channels)) {
+      showToast(message);
+    } else {
+      displayFormError(message);
+    }
   } catch (error) {
     if (error.status === 400) {
       displayFormError("Включите хотя бы один канал уведомлений");
@@ -202,6 +207,37 @@ async function testNotificationSettings() {
   } finally {
     setButtonLoading(settingsElements.testButton, false, "Отправить тестовое уведомление");
   }
+}
+
+function formatTestNotificationResult(channels) {
+  const telegram = channels?.telegram;
+  const email = channels?.email;
+
+  if (telegram?.success && email?.success) {
+    return "Тестовые уведомления успешно отправлены";
+  }
+
+  if (telegram?.success && email?.enabled && !email?.success) {
+    return "Telegram: отправлено. Email: ошибка отправки";
+  }
+
+  if (email?.success && telegram?.enabled && !telegram?.success) {
+    return "Email: отправлено. Telegram: ошибка отправки";
+  }
+
+  if (telegram?.success) {
+    return "Telegram: отправлено";
+  }
+
+  if (email?.success) {
+    return "Email: отправлено";
+  }
+
+  return "Не удалось отправить уведомления. Проверьте настройки каналов";
+}
+
+function isAnyNotificationSent(channels) {
+  return Boolean(channels?.telegram?.success || channels?.email?.success);
 }
 
 function validateClientSideSettings() {
@@ -285,3 +321,4 @@ function initNotificationSettingsPage() {
 }
 
 document.addEventListener("DOMContentLoaded", initNotificationSettingsPage);
+

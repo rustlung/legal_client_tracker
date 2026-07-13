@@ -1,7 +1,10 @@
+import asyncio
+
 from sqlalchemy.orm import Session
 
 from app.models import NotificationSettings
 from app.schemas import NotificationSettingsUpdate
+from app.services.notifications import NotificationMessage, NotificationResult, NotificationService
 
 SETTINGS_ID = 1
 
@@ -51,11 +54,10 @@ def get_active_notification_channels(settings: NotificationSettings) -> list[str
     return channels
 
 
-def build_test_notification_response(db: Session) -> dict[str, object]:
+def send_test_notification(db: Session) -> NotificationResult:
     settings = get_or_create_notification_settings(db)
-    channels = get_active_notification_channels(settings)
-    return {
-        "status": "stub",
-        "message": "Тестовый режим: сервисы уведомлений еще не подключены",
-        "channels": channels,
-    }
+    message = NotificationMessage(
+        subject="Тестовое уведомление Legal Client Tracker",
+        text="Тестовое уведомление Legal Client Tracker",
+    )
+    return asyncio.run(NotificationService().send(settings, message))
