@@ -186,26 +186,44 @@ function createClientRow(client) {
   row.dataset.clientId = String(client.id);
 
   const nameCell = document.createElement("td");
+  nameCell.className = "client-cell--name";
   const name = document.createElement("span");
   name.className = "client-name";
   name.textContent = client.name;
   nameCell.appendChild(name);
 
   const phoneCell = document.createElement("td");
-  phoneCell.textContent = client.phone;
+  phoneCell.className = "client-cell--phone";
+  const phone = document.createElement("span");
+  phone.className = "client-cell__value";
+  phone.textContent = client.phone;
+  phoneCell.append(createClientCellLabel("Телефон"), phone);
 
   const statusCell = document.createElement("td");
-  statusCell.appendChild(createStatusBadge(client.status));
+  statusCell.className = "client-cell--status";
+  statusCell.append(createClientCellLabel("Статус"), createStatusBadge(client.status));
 
   const dateCell = document.createElement("td");
-  dateCell.textContent = formatDate(client.created_at);
+  dateCell.className = "client-cell--date";
+  const date = document.createElement("span");
+  date.className = "client-cell__value";
+  date.textContent = formatDate(client.created_at);
+  dateCell.append(createClientCellLabel("Дата добавления"), date);
 
   const actionsCell = document.createElement("td");
+  actionsCell.className = "client-cell--actions";
   const statusSelect = createStatusSelect(client);
-  actionsCell.appendChild(statusSelect);
+  actionsCell.append(createClientCellLabel("Изменить статус"), statusSelect);
 
   row.append(nameCell, phoneCell, statusCell, dateCell, actionsCell);
   return row;
+}
+
+function createClientCellLabel(text) {
+  const label = document.createElement("span");
+  label.className = "client-cell__label";
+  label.textContent = text;
+  return label;
 }
 
 function createStatusBadge(status) {

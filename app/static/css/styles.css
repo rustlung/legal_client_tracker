@@ -55,6 +55,7 @@ select:focus-visible {
 .page {
   min-height: 100vh;
   padding: 28px 18px 48px;
+  min-width: 0;
 }
 
 .demo-banner {
@@ -68,12 +69,13 @@ select:focus-visible {
 }
 
 .demo-preview { margin-top: 18px; }
-.demo-preview__card { margin-top: 12px; padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.demo-preview__card { margin-top: 12px; padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius); overflow-wrap: anywhere; }
 .demo-preview__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .dashboard {
   width: min(1180px, 100%);
   margin: 0 auto;
+  min-width: 0;
 }
 
 .app-header {
@@ -93,6 +95,12 @@ select:focus-visible {
   margin: 8px 0 0;
   color: var(--color-muted);
   line-height: 1.5;
+}
+
+.app-header__text,
+.section__header > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .eyebrow {
@@ -183,6 +191,7 @@ select:disabled {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  min-width: 0;
 }
 
 .section__header {
@@ -263,6 +272,9 @@ select:disabled {
 
 .table-wrap {
   overflow-x: auto;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
@@ -295,6 +307,11 @@ select:disabled {
 
 .client-name {
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.client-cell__label {
+  display: none;
 }
 
 .status-badge {
@@ -336,6 +353,93 @@ select:disabled {
 
 .status-select {
   min-width: 150px;
+}
+
+@media (max-width: 640px) {
+  .table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .clients-table,
+  .clients-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+  }
+
+  .clients-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .clients-table tr {
+    display: block;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+
+  .clients-table tr + tr {
+    margin-top: 10px;
+  }
+
+  .clients-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .clients-table td + td {
+    margin-top: 8px;
+  }
+
+  .clients-table .client-cell--name {
+    display: block;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .client-cell__label {
+    display: inline;
+    flex: 0 0 auto;
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  .client-cell__value {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .clients-table .client-cell--actions {
+    display: block;
+  }
+
+  .client-cell--actions .client-cell__label {
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .client-cell--actions .status-select {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .empty-state {
@@ -470,11 +574,31 @@ select:disabled {
   }
 
   .stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .button {
     width: 100%;
+    min-height: 44px;
+  }
+
+  .icon-button,
+  .field input,
+  .field select,
+  .status-select {
+    min-height: 44px;
+  }
+
+  .stat-card {
+    min-width: 0;
+    min-height: 96px;
+    padding: 12px;
+  }
+
+  .stat-card__value {
+    margin-top: 10px;
+    font-size: 30px;
   }
 
   .modal__actions {
@@ -485,6 +609,7 @@ select:disabled {
 .settings-page {
   width: min(1180px, 100%);
   margin: 0 auto;
+  min-width: 0;
 }
 
 .settings-header {

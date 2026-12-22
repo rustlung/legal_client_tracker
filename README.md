@@ -1,524 +1,170 @@
 # Legal Client Tracker
 
-![Python](https://img.shields.io/badge/Python-3.12-blue)
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-336791)
-![Render](https://img.shields.io/badge/Deploy-Render-46E3B7)
+Мини-CRM для учёта обращений в юридической практике: список клиентов, статусы обработки, счётчики и уведомления о новых записях. Это демонстрационный проект, не заявление о коммерческой эксплуатации.
 
-Мини-CRM для юридической компании с управлением клиентами, статусами дел и автоматическими уведомлениями.
+**Публичное демо:** https://crm.vsigaev.ru. Доступ защищён Basic Auth; логин и пароль предоставляются отдельно. Вводите только вымышленные данные: база общая для посетителей и периодически сбрасывается.
 
-Legal Client Tracker создан как демонстрационный MVP для тестового задания на позицию AI Product Builder / AI Automation Engineer. Приложение покрывает базовый сценарий юридической компании: прием нового клиента, отслеживание статуса обращения и уведомление ответственного юриста через выбранные каналы. Проект не претендует на production-ready CRM, но показывает рабочий продуктовый сценарий, backend-архитектуру, интеграции и автоматические тесты.
-
-## Ссылки
-
-- Демо: https://legal-client-tracker.onrender.com
-- Репозиторий: https://github.com/rustlung/legal_client_tracker.git
-
-> Проект размещен на бесплатном экземпляре Render. После периода бездействия первый запуск может занять некоторое время.
-
-## Скриншоты
-
-```markdown
 ![Главная страница](docs/screenshots/main_page.png)
 ![Добавление клиента](docs/screenshots/adding_client.png)
 ![Настройки уведомлений](docs/screenshots/Notifications_settings.png)
-```
 
-## Реализованный сценарий
+## Сценарий и возможности
 
-1. Юрист открывает дашборд.
-2. Видит статистику по статусам клиентов.
-3. Видит таблицу клиентов.
-4. Добавляет нового клиента через модальное окно.
-5. Меняет статус дела прямо в таблице.
-6. Настраивает Telegram и/или email-уведомления.
-7. При создании нового клиента получает уведомление по выбранным каналам.
+1. Откройте список восьми демонстрационных клиентов и статистику по статусам «Новый», «В работе», «Закрыт».
+2. Добавьте вымышленного клиента и проверьте изменение общего счётчика.
+3. Посмотрите сформированные Telegram- и email-уведомления. В демо они **не отправляются**.
+4. Измените статус клиента в списке и проверьте соответствующий счётчик. На узком экране каждая запись показана карточкой.
+5. В настройках переключите каналы, укажите демонстрационных получателей и выполните тестовую имитацию.
 
-## Возможности
-
-- просмотр списка клиентов;
-- добавление клиента;
-- изменение статуса клиента;
-- статусы: `Новый`, `В работе`, `Закрыт`;
-- счетчики по каждому статусу;
-- общий счетчик клиентов;
-- адаптивный интерфейс;
-- модальное окно добавления клиента;
-- сохранение данных в PostgreSQL;
-- настройки уведомлений;
-- Telegram-уведомления;
-- email-уведомления через Resend;
-- тестовая отправка уведомлений;
-- отправка по одному или обоим активным каналам;
-- изолированная обработка ошибок уведомлений;
-- health-check;
-- Swagger-документация;
-- автоматические backend-тесты.
-
-## Технологический стек
-
-| Область         | Технологии                    |
-| --------------- | ----------------------------- |
-| Backend         | Python, FastAPI               |
-| Шаблоны         | Jinja2                        |
-| Frontend        | HTML, CSS, Vanilla JavaScript |
-| ORM             | SQLAlchemy 2.x                |
-| База данных     | PostgreSQL, Supabase          |
-| Уведомления     | Telegram Bot API, Resend API  |
-| HTTP-клиент     | httpx                         |
-| Валидация       | Pydantic                      |
-| Тесты           | pytest, httpx ASGITransport   |
-| Деплой          | Render                        |
-| Контейнеризация | Docker                        |
-| AI-инструменты  | Cursor, ChatGPT/Codex         |
+В обычном режиме включённые каналы отправляют сообщения через Telegram API Gateway и Resend. Ошибка доставки не отменяет сохранение клиента.
 
 ## Архитектура
 
-Проект разделен на простые слои:
+Python 3.12, FastAPI, Jinja2, CSS и обычный JavaScript; SQLAlchemy 2.x с PostgreSQL 16; Pydantic для входных данных; HTTPX для интеграций; pytest для проверок. Docker Compose запускает `web` и `db`. База хранится в named volume и не публикует порт; FastAPI привязан к `127.0.0.1` на хосте.
 
-- `routers` отвечают за HTTP-маршруты, зависимости и статус-коды;
-- `services` содержат бизнес-логику;
-- `models` содержат SQLAlchemy-модели;
-- `schemas` содержат Pydantic-схемы;
-- `templates` и `static` отвечают за интерфейс;
-- `NotificationService` управляет отправкой уведомлений;
-- Telegram и email реализованы отдельными провайдерами.
-
-```text
-Browser
-   ↓
-FastAPI / Jinja2 / REST API
-   ↓
-Service layer
-   ├── Clients
-   ├── Statistics
-   ├── Notification settings
-   └── Notification service
-          ├── Telegram Bot API
-          └── Resend API
-   ↓
-Supabase PostgreSQL
+```mermaid
+flowchart LR
+    Browser[Браузер] --> Proxy[Nginx и HTTPS на VPS]
+    Proxy --> Web[FastAPI / Jinja2 / REST API]
+    Web --> Services[Сервисы клиентов и уведомлений]
+    Services --> DB[(PostgreSQL 16)]
+    Services -->|обычный режим| Gateway[Telegram API Gateway]
+    Services -->|обычный режим| Resend[Resend]
+    Services -->|DEMO_MODE=true| Preview[Имитационные провайдеры]
 ```
 
-Архитектура намеренно остается простой: это MVP без repository-слоя, очередей задач и сложной frontend-сборки.
-
-## Структура проекта
-
-```text
-legal_client_tracker/
-├── app/
-│   ├── __init__.py
-│   ├── config.py
-│   ├── database.py
-│   ├── init_db.py
-│   ├── main.py
-│   ├── models/
-│   │   ├── __init__.py
-│   │   ├── client.py
-│   │   └── notification_settings.py
-│   ├── routers/
-│   │   ├── __init__.py
-│   │   ├── clients.py
-│   │   ├── notification_settings.py
-│   │   └── stats.py
-│   ├── schemas/
-│   │   ├── __init__.py
-│   │   ├── client.py
-│   │   └── notification_settings.py
-│   ├── services/
-│   │   ├── __init__.py
-│   │   ├── clients.py
-│   │   ├── notification_settings.py
-│   │   ├── stats.py
-│   │   └── notifications/
-│   │       ├── __init__.py
-│   │       ├── base.py
-│   │       ├── email.py
-│   │       ├── service.py
-│   │       └── telegram.py
-│   ├── static/
-│   │   ├── css/
-│   │   │   └── styles.css
-│   │   └── js/
-│   │       ├── app.js
-│   │       └── notification_settings.js
-│   └── templates/
-│       ├── base.html
-│       ├── index.html
-│       └── notification_settings.html
-├── tests/
-│   ├── __init__.py
-│   ├── conftest.py
-│   ├── test_client_notifications.py
-│   ├── test_clients_api.py
-│   ├── test_notification_providers.py
-│   ├── test_notification_service.py
-│   ├── test_notification_settings_api.py
-│   ├── test_pages.py
-│   └── test_stats_api.py
-├── .env.example
-├── .gitignore
-├── Dockerfile
-├── requirements.txt
-└── run.py
-```
-
-> В текущей рабочей копии файл `.python-version` не обнаружен. Если runtime фиксируется через Render или локально, стоит добавить или проверить этот файл отдельно.
-
-## Модель данных
-
-### Client
-
-Поля:
-
-- `id`;
-- `name`;
-- `phone`;
-- `status`;
-- `created_at`;
-- `updated_at`.
-
-Статусы:
-
-- `new`;
-- `in_progress`;
-- `closed`.
-
-### NotificationSettings
-
-Поля:
-
-- `id`;
-- `telegram_enabled`;
-- `email_enabled`;
-- `telegram_chat_id`;
-- `email_to`;
-- `created_at`;
-- `updated_at`.
-
-В MVP используется единственная запись настроек с `id=1`.
-
-## API
-
-| Метод | Endpoint                           | Назначение                     |
-| ----- | ---------------------------------- | ------------------------------ |
-| GET   | `/`                                | Главная страница               |
-| GET   | `/settings/notifications`          | Настройки уведомлений          |
-| GET   | `/health`                          | Health-check                   |
-| GET   | `/api/clients`                     | Получить список клиентов       |
-| POST  | `/api/clients`                     | Добавить клиента               |
-| PATCH | `/api/clients/{client_id}/status`  | Изменить статус                |
-| GET   | `/api/stats`                       | Получить статистику            |
-| GET   | `/api/settings/notifications`      | Получить настройки уведомлений |
-| PUT   | `/api/settings/notifications`      | Обновить настройки уведомлений |
-| POST  | `/api/settings/notifications/test` | Отправить тестовое уведомление |
-
-Swagger UI доступен по адресу:
-
-```text
-/docs
-```
+Маршруты находятся в `app/routers`, логика в `app/services`, таблицы в `app/models`, валидация в `app/schemas`, страницы и ресурсы в `app/templates` и `app/static`. При запуске SQLAlchemy создаёт отсутствующие таблицы через `create_all()` и добавляет начальные записи. Миграций Alembic пока нет. Доступны `/health`, `/ready`, `/docs`, API клиентов, статистики и настроек уведомлений.
 
 ## Локальный запуск
 
-Требования:
+Нужны Docker и Docker Compose. Создайте **новый** локальный файл `.env.local` по [.env.example](.env.example). Для обычного режима задайте `POSTGRES_PASSWORD`, оставьте `DEMO_MODE=false`, выберите свободный `WEB_PORT`. Ключи уведомлений необязательны.
 
-- Python 3.12;
-- PostgreSQL или Supabase;
-- Telegram Bot Token для Telegram-уведомлений;
-- Resend API Key для email-уведомлений.
+Пример PowerShell для `WEB_PORT=8000`:
 
-### Windows PowerShell
+```powershell
+docker compose --env-file .env.local -p legal-client-tracker-local config --quiet
+docker compose --env-file .env.local -p legal-client-tracker-local up --build -d
+docker compose --env-file .env.local -p legal-client-tracker-local ps
+Invoke-RestMethod http://127.0.0.1:8000/health
+Invoke-RestMethod http://127.0.0.1:8000/ready
+Start-Process http://127.0.0.1:8000/
+docker compose --env-file .env.local -p legal-client-tracker-local down
+```
+
+Подставьте свой `WEB_PORT` вместо `8000`. `down` сохраняет named volume; **не используйте `down -v` для нужной базы**. Изменение `POSTGRES_DB`, `POSTGRES_USER` или пароля после создания volume не меняет уже созданные учётные записи.
+
+### Конфигурация
+
+| Переменная | Назначение |
+| --- | --- |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | База и роль приложения; пароль обязателен для Compose. |
+| `POSTGRES_BOOTSTRAP_USER`, `POSTGRES_BOOTSTRAP_PASSWORD` | Отдельная начальная роль и пароль **только для новой демо-базы**. |
+| `WEB_PORT` | Локальный порт FastAPI на `127.0.0.1`; внутри контейнера `8000`. |
+| `DEMO_MODE` | `false` по умолчанию; серверный переключатель демонстрационных ограничений. |
+| `FORWARDED_ALLOW_IPS` | Адрес доверенного reverse proxy с точки зрения контейнера; по умолчанию `127.0.0.1`. |
+| `TELEGRAM_GATEWAY_URL`, `TELEGRAM_GATEWAY_KEY` | Полный URL метода `sendMessage` и ключ Gateway; для демо ключ не нужен. |
+| `TELEGRAM_CHAT_ID` | Начальный Chat ID только при первом создании настроек в обычном режиме. |
+| `RESEND_API_KEY`, `NOTIFICATION_EMAIL_FROM` | Ключ Resend и отправитель; для демо не нужны. |
+| `NOTIFICATION_EMAIL_TO` | Начальный получатель только при первом создании настроек в обычном режиме. |
+
+`DATABASE_URL` предусмотрен для запуска Python вне Compose; Compose собирает подключение из `POSTGRES_*` и не передаёт `DATABASE_URL` в `web`. `.env*`, кроме `.env.example`, исключены из Git и контекста Docker-сборки. Не помещайте секреты в коммиты и URL.
+
+### Уведомления в обычном режиме
+
+Telegram использует только выделенный Gateway. `TELEGRAM_GATEWAY_URL` содержит **полный** URL `sendMessage`, `TELEGRAM_GATEWAY_KEY` передаётся сервером как Bearer-токен. Токен бота хранится на стороне Gateway; прямого обращения приложения к Telegram Bot API нет. Получатель задаётся как Chat ID на странице настроек. При выключенном канале сетевого запроса нет.
+
+Для email задайте `RESEND_API_KEY` и `NOTIFICATION_EMAIL_FROM`, затем укажите адрес получателя в интерфейсе. `NOTIFICATION_EMAIL_TO` действует лишь при первом заполнении новой базы; далее адрес из базы имеет приоритет. Если отправитель использует `resend.dev`, интерфейс предупреждает об ограничениях тестового домена. Для отправки на произвольные адреса нужен подтверждённый домен отправителя; приложение не проверяет его статус через Resend.
+
+### Демонстрационное окружение
+
+Используйте **отдельный Compose project и новый named volume**. В новом `.env.demo.local` укажите `POSTGRES_DB=legal_client_tracker_demo`, `POSTGRES_USER=legal_client_tracker_demo`, `DEMO_MODE=true`, свободный `WEB_PORT`, два разных случайных пароля (`POSTGRES_PASSWORD` и `POSTGRES_BOOTSTRAP_PASSWORD`) и отдельное имя `POSTGRES_BOOTSTRAP_USER`, например `legal_client_tracker_bootstrap`. Оставьте ключи Telegram и Resend пустыми.
+
+```powershell
+docker compose --env-file .env.demo.local -p legal-client-tracker-demo config --quiet
+docker compose --env-file .env.demo.local -p legal-client-tracker-demo up --build -d
+docker compose --env-file .env.demo.local -p legal-client-tracker-demo ps
+```
+
+На новой демо-базе создаётся отдельная роль приложения без прав суперпользователя. Приложение дополнительно сверяет фактические имя базы и роль. Демо содержит восемь вымышленных клиентов, ограничение в 100 клиентов, предел размера изменяющего API-запроса 8192 байт и длины полей. Даже при случайной передаче рабочих ключей оба провайдера заменяются серверной имитацией. Получатели, тема и текст отображаются без реальной отправки. Посетители видят изменения друг друга до очередного сброса.
+
+Сброс выполняется **только из CLI**, без HTTP endpoint:
+
+```powershell
+docker compose --env-file .env.demo.local -p legal-client-tracker-demo exec -T web python -m app.reset_demo --confirm-reset-demo
+```
+
+Команда проверяет `DEMO_MODE`, фактические имя базы `legal_client_tracker_demo`, роль `legal_client_tracker_demo` и аргумент подтверждения. Она транзакционно восстанавливает восемь клиентов и настройки; при ошибке изменения откатываются.
+
+## Reverse proxy и HTTPS
+
+На VPS Nginx принимает HTTPS и проксирует запросы к `127.0.0.1:<WEB_PORT>`. Uvicorn запущен с `--proxy-headers`; он учитывает `X-Forwarded-Proto` и `X-Forwarded-For` **только** от источника из `FORWARDED_ALLOW_IPS`. По умолчанию разрешён `127.0.0.1`, wildcard `*` не используется.
+
+Для Nginx на хосте источником соединения внутри Docker обычно является шлюз сети Compose. После запуска сети определите его фактический адрес:
+
+```bash
+docker network inspect legal-client-tracker-demo_default --format '{{(index .IPAM.Config 0).Gateway}}'
+```
+
+Укажите полученный адрес в `FORWARDED_ALLOW_IPS` демо-конфигурации и пересоздайте только `web`. **Не копируйте адрес из чужой установки:** при пересоздании Docker-сети он может измениться. Доверяйте только адресу реального proxy peer. Nginx должен устанавливать собственные заголовки, например:
+
+```nginx
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_pass http://127.0.0.1:18001;
+```
+
+Последняя строка — пример для `WEB_PORT=18001`. Basic Auth, ограничения частоты и соединений, TLS и размер запроса настраиваются в Nginx отдельно. После настройки проверьте HTTPS-ссылки на CSS и JavaScript в HTML и отсутствие внешнего доступа к локальному порту.
+
+### Пример ежедневного сброса через systemd
+
+Ниже пример для **условного** пути `/srv/legal-client-tracker`. Проверьте путь к `docker`, имя Compose-проекта, файл окружения и часовой пояс своего сервера. Настройка выполняется вручную и не входит в Compose.
+
+```ini
+# /etc/systemd/system/legal-client-tracker-demo-reset.service
+[Unit]
+Description=Restore Legal Client Tracker demo data
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/legal-client-tracker
+ExecStart=/usr/bin/docker compose --env-file .env.demo.local -p legal-client-tracker-demo exec -T web python -m app.reset_demo --confirm-reset-demo
+```
+
+```ini
+# /etc/systemd/system/legal-client-tracker-demo-reset.timer
+[Unit]
+Description=Daily Legal Client Tracker demo reset
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Europe/Samara
+Persistent=true
+Unit=legal-client-tracker-demo-reset.service
+
+[Install]
+WantedBy=timers.target
+```
+
+После установки проверьте календарь через `systemd-analyze calendar`, выполните service вручную, изучите `journalctl`, затем включите timer. Ежедневный сброс может прервать работу активного посетителя с созданной записью; об этом сообщает баннер приложения.
+
+## Тесты
+
+Обычные тесты работают с изолированной SQLite в памяти и не обращаются к внешним уведомлениям. Версии прямых и транзитивных зависимостей зафиксированы в `requirements*.txt` и `constraints.txt` по чистой сборке Python 3.12.
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-python run.py
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-### Linux/macOS
+PostgreSQL-специфичные тесты вынесены в `tests/postgres_integration.py` и `tests/demo_postgres_integration.py` и не запускаются обычным `pytest`. Их запускают только с явными opt-in переменными в **одноразовых** Compose-проектах с выделенной базой и volume. Демонстрационный набор требует `LCT_RUN_DEMO_POSTGRES_TESTS=1`, базу и роль `legal_client_tracker_demo` и внутренний хост `db`; тесты сбрасывают данные. Не направляйте их на рабочий экземпляр.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-python run.py
-```
+## Известные ограничения
 
-Локальные адреса:
-
-```text
-http://127.0.0.1:8000/
-http://127.0.0.1:8000/docs
-http://127.0.0.1:8000/health
-```
-
-## Переменные окружения
-
-| Переменная                | Назначение                                              | Обязательность |
-| ------------------------- | ------------------------------------------------------- | -------------- |
-| `APP_NAME`                | Название приложения                                     | Нет            |
-| `DEBUG`                   | Режим отладки                                           | Нет            |
-| `DATABASE_URL`            | Строка подключения PostgreSQL                           | Да             |
-| `TELEGRAM_BOT_TOKEN`      | Токен Telegram-бота                                     | Для Telegram   |
-| `TELEGRAM_CHAT_ID`        | Начальное значение Chat ID при seed-настройках          | Нет            |
-| `RESEND_API_KEY`          | API-ключ Resend                                         | Для email      |
-| `NOTIFICATION_EMAIL_FROM` | Email отправителя                                       | Для email      |
-| `NOTIFICATION_EMAIL_TO`   | Начальное значение email получателя при seed-настройках | Нет            |
-
-Пример без реальных секретов:
-
-```env
-APP_NAME=Legal Client Tracker
-DEBUG=false
-DATABASE_URL=postgresql+psycopg://user:password@host:5432/database
-TELEGRAM_BOT_TOKEN=1234567890:example_token
-RESEND_API_KEY=re_example_key
-NOTIFICATION_EMAIL_FROM=Legal Client Tracker <notifications@example.com>
-```
-
-Важно:
-
-- `.env` игнорируется git;
-- `.env.example` хранится в репозитории;
-- `chat_id` и email получателя сохраняются в базе через интерфейс;
-- токены и API-ключи хранятся только в переменных окружения.
-
-## Настройка Supabase
-
-1. Создать проект Supabase.
-2. Открыть раздел подключения к базе данных.
-3. Выбрать Session Pooler.
-4. Использовать строку подключения с портом `5432`.
-5. Заменить префикс:
-
-```text
-postgresql://
-```
-
-на:
-
-```text
-postgresql+psycopg://
-```
-
-6. Добавить полученную строку в `DATABASE_URL`.
-
-Session Pooler выбран для IPv4-совместимости облачного деплоя. Конкретная строка подключения не публикуется.
-
-## Настройка Telegram
-
-1. Создать бота через BotFather.
-2. Добавить token в `TELEGRAM_BOT_TOKEN`.
-3. Написать своему боту `/start`.
-4. Получить Chat ID через сервисного бота, например `@myid_bot`:
-   - `/start`;
-   - `/id`.
-5. Открыть страницу настроек приложения.
-6. Включить Telegram.
-7. Вставить Chat ID.
-8. Сохранить настройки.
-9. Отправить тестовое уведомление.
-
-В демонстрационной версии Chat ID вводится вручную через стороннего сервисного бота. Не передавайте таким ботам конфиденциальную информацию.
-
-Для production рекомендуется автоматическая привязка Telegram через собственного бота и одноразовый код.
-
-## Настройка email / Resend
-
-1. Создать аккаунт Resend.
-2. Создать API key.
-3. Записать его в `RESEND_API_KEY`.
-4. Настроить `NOTIFICATION_EMAIL_FROM`.
-5. Указать email получателя в интерфейсе.
-6. Включить email.
-7. Сохранить настройки.
-8. Выполнить тестовую отправку.
-
-В тестовом режиме Resend может разрешать отправку только на адрес владельца аккаунта. Для произвольных получателей требуется подтвержденный домен.
-
-## Запуск тестов
-
-```bash
-pytest -v
-```
-
-Тесты используют отдельную SQLite-базу. Реальные запросы к Supabase, Telegram и Resend не выполняются: внешние сервисы мокируются, а production seed не мешает изоляции тестов.
-
-На последнем локальном прогоне в проекте проходило `46` тестов.
-
-## Docker
-
-```bash
-docker build -t legal-client-tracker .
-docker run --env-file .env -p 8000:8000 legal-client-tracker
-```
-
-В Render использован нативный Python runtime, а `Dockerfile` оставлен как альтернативный способ запуска.
-
-## Деплой на Render
-
-1. Создать `New → Web Service`.
-2. Подключить GitHub.
-3. Выбрать репозиторий.
-4. Указать `Language: Python`.
-5. Build Command:
-
-```bash
-pip install -r requirements.txt
-```
-
-6. Start Command:
-
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port $PORT
-```
-
-7. Health Check:
-
-```text
-/health
-```
-
-8. Добавить Environment Variables.
-9. Использовать Supabase Session Pooler.
-10. Выбрать подходящий instance.
-11. Выполнить deploy.
-
-На бесплатном тарифе сервис может переходить в спящий режим. Первый запрос после простоя может выполняться дольше.
-
-## Что сознательно не вошло в MVP
-
-Эти функции исключены не из-за отсутствия понимания реализации, а для соблюдения ограничений тестового задания и срока:
-
-- авторизация;
-- ролевая модель;
-- редактирование клиента;
-- удаление клиента;
-- карточка клиента;
-- история статусов;
-- поиск и фильтры;
-- пагинация;
-- импорт и экспорт;
-- Alembic;
-- аудит действий;
-- мультиорганизационность;
-- очередь уведомлений;
-- retry-механизм;
-- журнал уведомлений;
-- автоматическая Telegram-привязка;
-- расширенная валидация пользовательских данных;
-- production-защита персональных данных.
-
-## Возможные доработки
-
-| Доработка                          | Что потребуется                                             | Оценка           |
-| ---------------------------------- | ----------------------------------------------------------- | ---------------- |
-| Авторизация                        | Регистрация, вход, сессии или JWT, восстановление доступа   | 4–6 ч            |
-| Ролевая модель                     | Администратор, юрист, руководитель, разграничение прав      | 6–10 ч           |
-| Автоматическая привязка Telegram   | Собственный `/start`, одноразовый код, сохранение `chat_id` | 3–5 ч            |
-| Расширенная валидация данных       | Маска телефона, нормализация, длины, дубликаты              | 2–4 ч            |
-| Редактирование и удаление клиентов | Формы, подтверждение, обработка ошибок                      | 2–3 ч            |
-| Карточка клиента                   | Комментарии, история, документы, контакты                   | 6–12 ч           |
-| История статусов                   | Журнал изменений с датой и автором                          | 3–5 ч            |
-| Поиск и фильтры                    | Имя, телефон, статус                                        | 2–3 ч            |
-| Пагинация                          | Серверная пагинация и UI                                    | 2–4 ч            |
-| Импорт/экспорт CSV/Excel           | Загрузка, выгрузка, валидация                               | 3–5 ч            |
-| Alembic                            | Миграции и конфигурация окружений                           | 2–4 ч            |
-| Аудит действий                     | Кто, когда и что изменил                                    | 3–5 ч            |
-| Очередь уведомлений                | Фоновая обработка, retry, статусы доставки                  | 5–10 ч           |
-| История уведомлений                | Журнал отправок и ошибок                                    | 3–5 ч            |
-| Мультиорганизационность            | Изоляция данных нескольких компаний                         | 8–16 ч           |
-| Production security                | Защита персональных данных, резервные копии, мониторинг     | Отдельная оценка |
-
-Оценки предварительные и зависят от требований к UX, безопасности, инфраструктуре и интеграциям.
-
-## Безопасность и production-ready требования
-
-Для production-использования потребуются:
-
-- авторизация и разграничение доступа;
-- HTTPS;
-- безопасное хранение секретов;
-- защита персональных данных;
-- аудит действий;
-- rate limiting;
-- CSRF-защита, если появятся cookie-сессии;
-- резервное копирование;
-- миграции;
-- мониторинг;
-- централизованные логи;
-- обработка повторных отправок;
-- очистка и нормализация ввода;
-- политика хранения данных;
-- согласие на обработку персональных данных.
-
-Текущая версия предназначена для демонстрации и не должна использоваться с реальными персональными данными без дополнительных мер безопасности.
-
-## Принятые технические решения
-
-- FastAPI выбран как знакомый и быстрый backend-стек.
-- Jinja2 + vanilla JS выбраны, чтобы не тратить время тестового задания на сложную frontend-сборку.
-- Supabase выбран как управляемая PostgreSQL без отдельного VPS.
-- Render выбран для быстрого публичного деплоя.
-- Session Pooler выбран для IPv4-совместимости.
-- Resend API выбран вместо SMTP.
-- Уведомления отделены от создания клиента.
-- Ошибка уведомления не отменяет сохранение клиента.
-- Настройки каналов хранятся в базе.
-- Секреты хранятся в окружении.
-- `create_all()` использован только для ускорения MVP.
-- Для production нужен Alembic.
-
-## Как использовался AI
-
-Самостоятельно выполнялись:
-
-- декомпозиция задания;
-- выбор объема MVP;
-- выбор стека;
-- проектирование пользовательского сценария;
-- архитектурные решения;
-- проектирование моделей и API;
-- настройка Supabase и Render;
-- проверка работы;
-- ручное тестирование;
-- исправление ошибок;
-- принятие компромиссов.
-
-С помощью AI выполнялись:
-
-- генерация каркаса и отдельных блоков кода;
-- подготовка шаблонов;
-- ускорение верстки;
-- создание тестов;
-- рефакторинг;
-- анализ ошибок;
-- подготовка документации.
-
-Весь сгенерированный код проверялся, запускался, тестировался и дорабатывался вручную.
-
-## Ограничения демонстрационного деплоя
-
-- бесплатный Render может засыпать;
-- первый запуск после простоя медленнее;
-- Resend может ограничивать получателей;
-- демо использует общую базу и не имеет авторизации;
-- посетители видят одни и те же демонстрационные данные;
-- не следует вводить реальные персональные данные.
-
-## Статус проекта
-
-- MVP завершен;
-- основной сценарий реализован;
-- приложение задеплоено;
-- тесты добавлены;
-- проект готов к демонстрации;
-- дальнейшая разработка возможна по списку доработок.
-
-## Лицензия
-
-Проект создан как тестовое задание и демонстрационный pet-проект. Условия использования исходного кода отдельно не определены.
+- Нет пользовательских учётных записей и ролей внутри CRM; публичный доступ ограничен Basic Auth на reverse proxy.
+- Общая демонстрационная база сбрасывается по расписанию; параллельные посетители видят изменения друг друга.
+- `create_all()` создаёт отсутствующие таблицы, но не заменяет миграции схемы для будущих изменений.
+- Уведомления отправляются синхронно после сохранения клиента; очереди и истории доставок нет.
+- В текущем интерфейсе нет удаления клиента или хранения файлов.

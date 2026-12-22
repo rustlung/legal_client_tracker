@@ -40,6 +40,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       DEBUG: "false"
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       DEMO_MODE: ${DEMO_MODE:-false}
       TELEGRAM_GATEWAY_URL: ${TELEGRAM_GATEWAY_URL:-https://gateway.vsigaev-cloud.ru/legal-client-tracker/botgateway/sendMessage}
       TELEGRAM_GATEWAY_KEY: ${TELEGRAM_GATEWAY_KEY:-}
