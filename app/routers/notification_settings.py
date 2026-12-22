@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.config import settings as app_settings
 from app.schemas import NotificationSettingsRead, NotificationSettingsUpdate
 from app.services.notification_settings import (
     get_active_notification_channels,
@@ -38,6 +39,6 @@ def post_test_notification_settings(db: Annotated[Session, Depends(get_db)]):
         )
 
     return {
-        "message": "Тестовая отправка завершена",
+        "message": "Имитация уведомления сформирована; отправка не выполнялась" if app_settings.DEMO_MODE else "Тестовая отправка завершена",
         "channels": send_test_notification(db),
     }

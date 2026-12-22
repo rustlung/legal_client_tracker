@@ -1,14 +1,14 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticCustomError
 
 from app.models import ClientStatus
 
 
 class ClientCreate(BaseModel):
-    name: str
-    phone: str
+    name: str = Field(max_length=255)
+    phone: str = Field(max_length=50)
     status: ClientStatus = ClientStatus.NEW
 
     @field_validator("name")
@@ -33,6 +33,7 @@ class ClientRead(BaseModel):
     status: ClientStatus
     created_at: datetime
     updated_at: datetime
+    notification_preview: dict[str, dict[str, object]] | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

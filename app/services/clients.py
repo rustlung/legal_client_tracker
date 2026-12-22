@@ -1,11 +1,16 @@
 import asyncio
 import logging
+from contextlib import nullcontext
 from datetime import datetime
 
-from sqlalchemy import select
+from fastapi import HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Client, ClientStatus
+from app.config import settings as app_settings
+from app.demo_data import DEMO_CLIENT_LIMIT
+from app.demo_guard import demo_mutation_lock
 from app.schemas import ClientCreate, ClientStatusUpdate
 from app.services.notification_settings import get_or_create_notification_settings
 from app.services.notifications import NotificationMessage, NotificationService
@@ -24,11 +29,16 @@ def list_clients(db: Session) -> list[Client]:
 
 
 def create_client(db: Session, client_data: ClientCreate) -> Client:
-    client = Client(**client_data.model_dump())
-    db.add(client)
-    db.commit()
+    with demo_mutation_lock(db) if app_settings.DEMO_MODE else nullcontext():
+        if app_settings.DEMO_MODE and db.scalar(select(func.count(Client.id))) >= DEMO_CLIENT_LIMIT:
+            raise HTTPException(status_code=409, detail="Достигнут лимит демонстрационной базы: 100 клиентов")
+        client = Client(**client_data.model_dump())
+        db.add(client)
+        db.commit()
     db.refresh(client)
-    handle_client_created(db, client)
+    result = handle_client_created(db, client)
+    if app_settings.DEMO_MODE and result is not None:
+        client.notification_preview = result
     return client
 
 
@@ -40,14 +50,13 @@ def update_client_status(db: Session, client: Client, status_data: ClientStatusU
     return client
 
 
-def handle_client_created(db: Session, client: Client) -> None:
-    settings = get_or_create_notification_settings(db)
-    message = build_new_client_notification_message(client)
-
+def handle_client_created(db: Session, client: Client) -> dict | None:
     try:
+        settings = get_or_create_notification_settings(db)
+        message = build_new_client_notification_message(client)
         result = asyncio.run(NotificationService().send(settings, message))
-    except Exception as exc:
-        logger.exception("Notification dispatch failed after client creation client_id=%s error=%s", client.id, exc)
+    except Exception:
+        logger.error("Notification dispatch failed after client creation client_id=%s", client.id)
         return
 
     for channel, channel_result in result.items():
@@ -59,6 +68,7 @@ def handle_client_created(db: Session, client: Client) -> None:
             channel_result["success"],
             channel_result["error"],
         )
+    return result
 
 
 def build_new_client_notification_message(client: Client) -> NotificationMessage:

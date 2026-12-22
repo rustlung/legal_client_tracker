@@ -3,15 +3,23 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import Base, SessionLocal, engine
+from app.demo_data import seed_demo_if_empty
+from app.demo_guard import require_demo_database
 from app.models import Client, ClientStatus, NotificationSettings
 
 
 def init_db() -> None:
+    if settings.DEMO_MODE:
+        with SessionLocal() as db:
+            require_demo_database(db)
     Base.metadata.create_all(bind=engine)
 
     with SessionLocal() as db:
-        create_initial_notification_settings(db)
-        create_demo_clients(db)
+        if settings.DEMO_MODE:
+            seed_demo_if_empty(db)
+        else:
+            create_initial_notification_settings(db)
+            create_demo_clients(db)
         db.commit()
 
 

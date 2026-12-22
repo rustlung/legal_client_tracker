@@ -36,6 +36,7 @@ function initElements() {
   elements.tableBody = document.getElementById("clients-table-body");
   elements.emptyState = document.getElementById("clients-empty");
   elements.toast = document.getElementById("toast");
+  elements.notificationPreview = document.getElementById("client-notification-preview");
 }
 
 function initEventListeners() {
@@ -283,14 +284,19 @@ async function submitClientForm(event) {
   setFormSubmitting(true);
 
   try {
-    await requestJson("/api/clients", {
+    const created = await requestJson("/api/clients", {
       method: "POST",
       body: JSON.stringify(payload),
     });
 
     closeClientModal();
     await refreshDashboard();
-    showToast("Клиент добавлен");
+    if (created.notification_preview && elements.notificationPreview) {
+      renderDemoNotificationPreview(elements.notificationPreview, created.notification_preview);
+      showToast("Клиент добавлен. Уведомления сформированы без отправки.");
+    } else {
+      showToast("Клиент добавлен");
+    }
   } catch (error) {
     showFormError(error.message);
   } finally {
@@ -376,6 +382,44 @@ function showToast(message, isError = false) {
   state.toastTimer = window.setTimeout(() => {
     elements.toast.hidden = true;
   }, 3200);
+}
+
+function renderDemoNotificationPreview(container, channels) {
+  container.replaceChildren();
+  const heading = document.createElement("h2");
+  heading.textContent = "Имитация уведомлений — реальные сообщения не отправлены";
+  container.appendChild(heading);
+
+  let count = 0;
+  for (const channelName of ["telegram", "email"]) {
+    const channel = channels?.[channelName];
+    if (!channel?.enabled || !channel?.simulated || !channel?.preview) continue;
+    count += 1;
+    const card = document.createElement("article");
+    card.className = "demo-preview__card";
+    const title = document.createElement("h3");
+    title.textContent = channelName === "telegram" ? "Telegram" : "Email";
+    card.appendChild(title);
+    const recipient = document.createElement("p");
+    recipient.textContent = `Получатель: ${channel.preview.recipient || "—"}`;
+    card.appendChild(recipient);
+    if (channel.preview.subject) {
+      const subject = document.createElement("p");
+      subject.textContent = `Тема: ${channel.preview.subject}`;
+      card.appendChild(subject);
+    }
+    const content = document.createElement("p");
+    content.className = "demo-preview__text";
+    content.textContent = channel.preview.text || "";
+    card.appendChild(content);
+    container.appendChild(card);
+  }
+  if (!count) {
+    const empty = document.createElement("p");
+    empty.textContent = "Включённые каналы отсутствуют; уведомления не формировались.";
+    container.appendChild(empty);
+  }
+  container.hidden = false;
 }
 
 function initDashboard() {

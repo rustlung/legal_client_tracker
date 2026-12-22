@@ -6,6 +6,7 @@ from sqlalchemy.exc import ArgumentError
 class Settings(BaseSettings):
     APP_NAME: str = "Legal Client Tracker"
     DEBUG: bool = False
+    DEMO_MODE: bool = False
     DATABASE_URL: str | None = None
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432

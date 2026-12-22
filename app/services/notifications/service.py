@@ -4,12 +4,13 @@ from collections.abc import Awaitable, Callable
 from app.config import settings as app_settings
 from app.models import NotificationSettings
 from app.services.notifications.base import NotificationMessage
+from app.services.notifications.demo import DemoNotifier
 from app.services.notifications.email import EmailNotifier
 from app.services.notifications.telegram import TelegramNotifier
 
 logger = logging.getLogger(__name__)
 
-ChannelResult = dict[str, bool | str | None]
+ChannelResult = dict[str, object]
 NotificationResult = dict[str, ChannelResult]
 ProviderFactory = Callable[[NotificationSettings], object]
 
@@ -20,8 +21,12 @@ class NotificationService:
         telegram_factory: ProviderFactory | None = None,
         email_factory: ProviderFactory | None = None,
     ) -> None:
-        self.telegram_factory = telegram_factory or self._create_telegram_provider
-        self.email_factory = email_factory or self._create_email_provider
+        if app_settings.DEMO_MODE:
+            self.telegram_factory = lambda settings: DemoNotifier("telegram", settings.telegram_chat_id)
+            self.email_factory = lambda settings: DemoNotifier("email", settings.email_to)
+        else:
+            self.telegram_factory = telegram_factory or self._create_telegram_provider
+            self.email_factory = email_factory or self._create_email_provider
 
     async def send(self, settings: NotificationSettings, message: NotificationMessage) -> NotificationResult:
         result: NotificationResult = {
@@ -49,6 +54,8 @@ class NotificationService:
             return {"enabled": True, "success": False, "error": safe_error}
 
         logger.info("Notification channel=%s success=true", channel)
+        if isinstance(provider, DemoNotifier):
+            return {"enabled": True, "success": True, "error": None, "simulated": True, "preview": provider.preview(message)}
         return {"enabled": True, "success": True, "error": None}
 
     def _create_telegram_provider(self, settings: NotificationSettings) -> TelegramNotifier:

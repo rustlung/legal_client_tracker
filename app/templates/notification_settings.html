@@ -42,8 +42,11 @@
 
           <label class="field" for="telegram-chat-id">
             <span>Telegram Chat ID</span>
-            <input id="telegram-chat-id" name="telegram_chat_id" type="text" aria-describedby="telegram-help" disabled>
+            <input id="telegram-chat-id" name="telegram_chat_id" type="text" maxlength="255" aria-describedby="telegram-help" disabled>
           </label>
+          {% if demo_mode %}
+          <p class="field-hint" id="telegram-help">Укажите вымышленный Chat ID. Сообщение будет только показано здесь, без отправки.</p>
+          {% else %}
           <p class="field-hint" id="telegram-help">Введите Chat ID получателя уведомлений. Токен бота на этой странице не отображается.</p>
 
           <details class="instruction-box">
@@ -59,6 +62,7 @@
             </ol>
             <p class="instruction-warning">Для демонстрационной версии Chat ID определяется вручную через стороннего сервисного бота. Не передавайте таким ботам конфиденциальную информацию. В production-версии рекомендуется реализовать безопасную автоматическую привязку через собственного бота и одноразовый код.</p>
           </details>
+          {% endif %}
         </fieldset>
 
         <fieldset class="channel-card" id="email-card">
@@ -71,9 +75,16 @@
 
           <label class="field" for="email-to">
             <span>Email получателя</span>
-            <input id="email-to" name="email_to" type="email" aria-describedby="email-help" disabled>
+            <input id="email-to" name="email_to" type="email" maxlength="255" aria-describedby="email-help" disabled>
           </label>
+          {% if demo_mode %}
+          <p class="field-hint" id="email-help">Используйте вымышленный адрес. Письмо не отправляется; сформированный текст появится ниже.</p>
+          {% else %}
           <p class="field-hint" id="email-help">Укажите адрес, на который позже будут отправляться уведомления о новых клиентах.</p>
+          {% if resend_test_domain %}
+          <p class="field-hint instruction-warning">Используется тестовый домен Resend. Отправка писем ограничена адресом владельца аккаунта Resend. Для отправки на произвольные адреса необходимо настроить подтверждённый домен отправителя.</p>
+          {% endif %}
+          {% endif %}
         </fieldset>
       </div>
 
@@ -83,6 +94,9 @@
         <a class="button button--ghost" href="/">Вернуться к клиентам</a>
       </div>
     </form>
+    {% if demo_mode %}
+    <section class="demo-preview" id="test-notification-preview" aria-live="polite" hidden></section>
+    {% endif %}
   </section>
 </section>
 {% endblock %}

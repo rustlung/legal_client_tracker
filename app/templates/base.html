@@ -8,6 +8,9 @@
   </head>
   <body>
     <main class="page">
+      {% if demo_mode %}
+      <div class="demo-banner" role="note">Демонстрационная версия. Используйте только вымышленные данные. Реальные Telegram- и email-уведомления не отправляются. Данные периодически сбрасываются.</div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
 

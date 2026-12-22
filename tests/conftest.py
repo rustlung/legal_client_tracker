@@ -8,7 +8,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+if os.getenv("LCT_RUN_DEMO_POSTGRES_TESTS") != "1":
+    os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["DEBUG"] = "false"
 
 from app.database import Base, get_db  # noqa: E402

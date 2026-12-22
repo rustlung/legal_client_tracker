@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
 
@@ -19,8 +19,8 @@ class NotificationSettingsRead(BaseModel):
 class NotificationSettingsUpdate(BaseModel):
     telegram_enabled: bool
     email_enabled: bool
-    telegram_chat_id: str | None = None
-    email_to: EmailStr | None = None
+    telegram_chat_id: str | None = Field(default=None, max_length=255)
+    email_to: EmailStr | None = Field(default=None, max_length=255)
 
     @field_validator("telegram_chat_id", "email_to", mode="before")
     @classmethod

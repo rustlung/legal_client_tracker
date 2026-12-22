@@ -14,9 +14,16 @@ x-logging: &limited-logging
 services:
   db:
     image: postgres:16
-    environment: *postgres-environment
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-legal_client_tracker}
+      POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:-${POSTGRES_USER:-legal_client_tracker}}
+      POSTGRES_PASSWORD: ${POSTGRES_BOOTSTRAP_PASSWORD:-${POSTGRES_PASSWORD:?Set a new POSTGRES_PASSWORD in .env}}
+      APP_POSTGRES_USER: ${POSTGRES_USER:-legal_client_tracker}
+      APP_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a new POSTGRES_PASSWORD in .env}
+      DEMO_MODE: ${DEMO_MODE:-false}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -33,6 +40,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       DEBUG: "false"
+      DEMO_MODE: ${DEMO_MODE:-false}
       TELEGRAM_GATEWAY_URL: ${TELEGRAM_GATEWAY_URL:-https://gateway.vsigaev-cloud.ru/legal-client-tracker/botgateway/sendMessage}
       TELEGRAM_GATEWAY_KEY: ${TELEGRAM_GATEWAY_KEY:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}

@@ -14,6 +14,10 @@
     </div>
   </header>
 
+  {% if demo_mode %}
+  <section class="section demo-preview" id="client-notification-preview" aria-live="polite" hidden></section>
+  {% endif %}
+
   <section class="section" aria-labelledby="stats-title">
     <div class="section__header">
       <h2 id="stats-title">Статистика</h2>
@@ -88,12 +92,12 @@
 
       <label class="field" for="client-name">
         <span>Имя клиента</span>
-        <input id="client-name" name="name" type="text" autocomplete="name" required>
+        <input id="client-name" name="name" type="text" autocomplete="name" maxlength="255" required>
       </label>
 
       <label class="field" for="client-phone">
         <span>Телефон</span>
-        <input id="client-phone" name="phone" type="tel" autocomplete="tel" required>
+        <input id="client-phone" name="phone" type="tel" autocomplete="tel" maxlength="50" required>
       </label>
 
       <label class="field" for="client-status">

@@ -1,8 +1,11 @@
 import asyncio
+from contextlib import nullcontext
 
 from sqlalchemy.orm import Session
 
 from app.models import NotificationSettings
+from app.config import settings as app_settings
+from app.demo_guard import demo_mutation_lock
 from app.schemas import NotificationSettingsUpdate
 from app.services.notifications import NotificationMessage, NotificationResult, NotificationService
 
@@ -31,16 +34,17 @@ def update_notification_settings(
     db: Session,
     settings_data: NotificationSettingsUpdate,
 ) -> NotificationSettings:
-    settings = get_or_create_notification_settings(db)
-    data = settings_data.model_dump()
+    with demo_mutation_lock(db) if app_settings.DEMO_MODE else nullcontext():
+        settings = get_or_create_notification_settings(db)
+        data = settings_data.model_dump()
 
-    settings.telegram_enabled = data["telegram_enabled"]
-    settings.email_enabled = data["email_enabled"]
-    settings.telegram_chat_id = data["telegram_chat_id"]
-    settings.email_to = str(data["email_to"]) if data["email_to"] is not None else None
+        settings.telegram_enabled = data["telegram_enabled"]
+        settings.email_enabled = data["email_enabled"]
+        settings.telegram_chat_id = data["telegram_chat_id"]
+        settings.email_to = str(data["email_to"]) if data["email_to"] is not None else None
 
-    db.add(settings)
-    db.commit()
+        db.add(settings)
+        db.commit()
     db.refresh(settings)
     return settings
 

@@ -18,6 +18,7 @@ function initNotificationSettingsElements() {
   settingsElements.loadErrorText = document.getElementById("settings-load-error-text");
   settingsElements.retryButton = document.getElementById("retry-settings");
   settingsElements.toast = document.getElementById("toast");
+  settingsElements.preview = document.getElementById("test-notification-preview");
 }
 
 function initNotificationSettingsEvents() {
@@ -192,6 +193,11 @@ async function testNotificationSettings() {
     }
 
     const result = await settingsRequestJson("/api/settings/notifications/test", { method: "POST" });
+    if (settingsElements.preview) {
+      renderDemoNotificationPreview(settingsElements.preview, result.channels);
+      showToast("Тестовое уведомление сформировано без отправки");
+      return;
+    }
     const message = formatTestNotificationResult(result.channels);
     if (isAnyNotificationSent(result.channels)) {
       showToast(message);

@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
+from email.utils import parseaddr
 
+from email_validator import EmailNotValidError, validate_email
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -8,11 +10,21 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
+from app.demo_limits import DemoRequestLimitMiddleware
 from app.database import SessionLocal
 from app.init_db import init_db
 from app.routers import clients_router, notification_settings_router, stats_router
 
 templates = Jinja2Templates(directory="app/templates")
+
+
+def uses_resend_test_domain(sender: str) -> bool:
+    address = parseaddr(sender)[1]
+    try:
+        normalized = validate_email(address, check_deliverability=False).normalized
+    except EmailNotValidError:
+        return False
+    return normalized.rsplit("@", 1)[-1].lower() == "resend.dev"
 
 
 def create_app(init_database: bool = True) -> FastAPI:
@@ -31,6 +43,8 @@ def create_app(init_database: bool = True) -> FastAPI:
         debug=settings.DEBUG,
         lifespan=lifespan_context,
     )
+    if settings.DEMO_MODE:
+        application.add_middleware(DemoRequestLimitMiddleware)
 
     application.mount("/static", StaticFiles(directory="app/static"), name="static")
     application.include_router(clients_router)
@@ -45,6 +59,7 @@ def create_app(init_database: bool = True) -> FastAPI:
             context={
                 "request": request,
                 "app_name": settings.APP_NAME,
+                "demo_mode": settings.DEMO_MODE,
             },
         )
 
@@ -56,6 +71,8 @@ def create_app(init_database: bool = True) -> FastAPI:
             context={
                 "request": request,
                 "app_name": settings.APP_NAME,
+                "demo_mode": settings.DEMO_MODE,
+                "resend_test_domain": not settings.DEMO_MODE and uses_resend_test_domain(settings.NOTIFICATION_EMAIL_FROM),
             },
         )
 

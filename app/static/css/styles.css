@@ -57,6 +57,20 @@ select:focus-visible {
   padding: 28px 18px 48px;
 }
 
+.demo-banner {
+  width: min(1180px, 100%);
+  margin: 0 auto 18px;
+  padding: 12px 16px;
+  border: 1px solid #b7791f;
+  border-radius: var(--radius);
+  background: var(--color-progress-bg);
+  line-height: 1.5;
+}
+
+.demo-preview { margin-top: 18px; }
+.demo-preview__card { margin-top: 12px; padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.demo-preview__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .dashboard {
   width: min(1180px, 100%);
   margin: 0 auto;
@@ -572,6 +586,8 @@ select:disabled {
 .instruction-box .instruction-warning {
   color: var(--color-danger);
 }
+
+.instruction-warning { color: var(--color-danger); }
 
 .instruction-box code {
   padding: 2px 5px;
