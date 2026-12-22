@@ -27,7 +27,14 @@ def make_settings(telegram_enabled=False, email_enabled=False):
 
 @pytest.mark.anyio
 async def test_notification_service_both_channels_disabled():
-    result = await NotificationService().send(make_settings(), NotificationMessage("Subject", "Text"))
+    def unexpected_provider(_settings):
+        raise AssertionError("Disabled channel must not create a provider")
+
+    service = NotificationService(
+        telegram_factory=unexpected_provider,
+        email_factory=unexpected_provider,
+    )
+    result = await service.send(make_settings(), NotificationMessage("Subject", "Text"))
 
     assert result["telegram"] == {"enabled": False, "success": False, "error": None}
     assert result["email"] == {"enabled": False, "success": False, "error": None}

@@ -1,11 +1,14 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
+from app.database import SessionLocal
 from app.init_db import init_db
 from app.routers import clients_router, notification_settings_router, stats_router
 
@@ -58,6 +61,18 @@ def create_app(init_database: bool = True) -> FastAPI:
 
     @application.get("/health")
     async def health():
+        return {"status": "ok"}
+
+    @application.get("/ready")
+    def ready():
+        try:
+            with SessionLocal() as db:
+                db.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database unavailable",
+            ) from None
         return {"status": "ok"}
 
     return application
