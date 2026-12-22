@@ -1,6 +1,12 @@
+import asyncio
+
+import httpx
 from sqlalchemy.orm import Session
 
+from app.config import settings as app_settings
+from app.init_db import create_initial_notification_settings
 from app.models import NotificationSettings
+from app.services.notifications import EmailNotifier, NotificationService
 
 
 def test_get_notification_settings_returns_id_1(api):
@@ -295,4 +301,54 @@ def test_test_notification_endpoint_returns_no_secrets(api, monkeypatch):
     data = response.json()
     assert "token" not in data
     assert "api_key" not in data
+    assert "gateway_key" not in data
     assert data["message"] == "Тестовая отправка завершена"
+
+
+def test_email_recipient_env_only_seeds_new_settings(db_session: Session, monkeypatch):
+    monkeypatch.setattr(app_settings, "NOTIFICATION_EMAIL_TO", "seed@example.com")
+    create_initial_notification_settings(db_session)
+    db_session.commit()
+    settings = db_session.get(NotificationSettings, 1)
+    assert settings.email_to == "seed@example.com"
+
+    settings.email_to = "saved@example.com"
+    db_session.commit()
+    monkeypatch.setattr(app_settings, "NOTIFICATION_EMAIL_TO", "changed@example.com")
+    create_initial_notification_settings(db_session)
+    db_session.commit()
+
+    assert db_session.get(NotificationSettings, 1).email_to == "saved@example.com"
+
+
+def test_resend_failure_response_and_log_hide_api_key(api, monkeypatch, caplog):
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(401, json={"error": "synthetic-resend-key"})
+        )
+    )
+    monkeypatch.setattr(
+        NotificationService,
+        "_create_email_provider",
+        lambda self, settings: EmailNotifier(
+            api_key="synthetic-resend-key",
+            email_from="Sender <sender@example.com>",
+            email_to=settings.email_to,
+            client=client,
+        ),
+    )
+    api(
+        "PUT",
+        "/api/settings/notifications",
+        json={"telegram_enabled": False, "email_enabled": True, "telegram_chat_id": None, "email_to": "saved@example.com"},
+    )
+
+    try:
+        response = api("POST", "/api/settings/notifications/test")
+    finally:
+        asyncio.run(client.aclose())
+
+    assert response.status_code == 200
+    assert response.json()["channels"]["email"]["success"] is False
+    assert "synthetic-resend-key" not in response.text
+    assert "synthetic-resend-key" not in caplog.text

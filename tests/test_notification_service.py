@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.config import settings as app_settings
 from app.services.notifications import NotificationMessage, NotificationService
 
 
@@ -128,3 +129,15 @@ async def test_notification_service_both_failed():
     assert result["email"]["success"] is False
     assert result["telegram"]["error"] == "safe failure"
     assert result["email"]["error"] == "safe failure"
+
+
+def test_email_provider_uses_saved_recipient_over_environment(monkeypatch):
+    monkeypatch.setattr(app_settings, "RESEND_API_KEY", "synthetic-resend-key")
+    monkeypatch.setattr(app_settings, "NOTIFICATION_EMAIL_FROM", "Sender <sender@example.com>")
+    monkeypatch.setattr(app_settings, "NOTIFICATION_EMAIL_TO", "seed@example.com")
+
+    provider = NotificationService()._create_email_provider(SimpleNamespace(email_to="saved@example.com"))
+
+    assert provider.api_key == "synthetic-resend-key"
+    assert provider.email_from == "Sender <sender@example.com>"
+    assert provider.email_to == "saved@example.com"

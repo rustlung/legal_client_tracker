@@ -12,13 +12,14 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "legal_client_tracker"
     POSTGRES_USER: str = "legal_client_tracker"
     POSTGRES_PASSWORD: str = ""
-    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_GATEWAY_URL: str = "https://gateway.vsigaev-cloud.ru/legal-client-tracker/botgateway/sendMessage"
+    TELEGRAM_GATEWAY_KEY: str = ""
     TELEGRAM_CHAT_ID: str = ""
     RESEND_API_KEY: str = ""
     NOTIFICATION_EMAIL_FROM: str = ""
     NOTIFICATION_EMAIL_TO: str = ""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property
     def database_url(self) -> URL:

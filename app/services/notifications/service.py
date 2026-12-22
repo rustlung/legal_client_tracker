@@ -53,7 +53,8 @@ class NotificationService:
 
     def _create_telegram_provider(self, settings: NotificationSettings) -> TelegramNotifier:
         return TelegramNotifier(
-            token=app_settings.TELEGRAM_BOT_TOKEN,
+            gateway_url=app_settings.TELEGRAM_GATEWAY_URL,
+            gateway_key=app_settings.TELEGRAM_GATEWAY_KEY,
             chat_id=settings.telegram_chat_id,
         )
 
